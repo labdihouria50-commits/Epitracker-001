@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EpiTracker – Global Disease File Catalog</title>
+<style>
+:root{--bg:#f6f9f8;--ink:#12302b;--mut:#587069;--teal:#0f766e;--red:#d64545;--card:#fff;--line:#d5e2de}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1b19;--ink:#e6f2ef;--mut:#92b0a9;--teal:#2bb5a8;--red:#ff7a7a;--card:#152826;--line:#26423e}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;line-height:1.2;margin:0 0 .5em}
+a{color:var(--teal)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 16px}
+nav b{font-family:Georgia,serif;font-size:1.15rem;margin-right:auto}
+nav a{text-decoration:none;color:var(--ink);font-size:.95rem}
+section{max-width:960px;margin:auto;padding:36px 16px}
+.hero h1{font-size:clamp(2rem,7vw,3.4rem)}
+.hero p{color:var(--mut);max-width:560px}
+.stats{display:flex;gap:24px;margin-top:20px}.stats div{font-size:.85rem;color:var(--mut)}.stats strong{display:block;font-size:1.6rem;color:var(--red);font-family:Georgia,serif}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+textarea{min-height:90px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;cursor:pointer}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.del{background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card small{color:var(--mut)}.price{font-weight:700;color:var(--red);font-size:1.1rem}
+.empty{color:var(--mut);padding:24px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+.steps{counter-reset:s;padding:0;list-style:none}
+.steps li{counter-increment:s;padding:10px 0 10px 44px;position:relative;border-bottom:1px solid var(--line)}
+.steps li:before{content:counter(s);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;text-align:center;line-height:30px;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px;z-index:20}
+.modal.open{display:flex}
+.box{background:var(--bg);border-radius:12px;padding:20px;width:100%;max-width:560px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.banner{background:#fff3cd;color:#5c4400;border-radius:8px;padding:10px 14px;margin-bottom:14px;display:none}
+.err{color:var(--red);display:none;margin-top:8px}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+footer{text-align:center;color:var(--mut);padding:30px 16px;font-size:.9rem}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+</style>
+</head>
+<body>
+<nav>
+  <b>EpiTracker</b>
+  <a href="#home">Home</a><a href="#catalog">Catalog</a><a href="#how">How it works</a><a href="#contact">Contact</a>
+  <a href="#" id="adminLink">Admin ⚙</a>
+</nav>
+
+<section id="home" class="hero">
+  <h1>Global disease files, ready to order</h1>
+  <p>Epidemiological reports, surveillance data and medical research files for researchers, health workers and institutions.</p>
+  <div class="stats">
+    <div><strong id="statFiles">0</strong>files listed</div>
+    <div><strong id="statTypes">0</strong>file types</div>
+    <div><strong>24h</strong>delivery</div>
+  </div>
+</section>
+
+<section id="catalog">
+  <h2>File catalog</h2>
+  <div class="banner" id="draftBanner">You have unpublished changes on this device. Open Admin, download catalog.json and upload it to GitHub so everyone sees them.</div>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search files…" style="flex:1 1 220px">
+  </div>
+  <div class="tools" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="how">
+  <h2>How to order</h2>
+  <ol class="steps">
+    <li><b>Browse the catalog.</b> Search or filter to find the report or data file you need.</li>
+    <li><b>Pay by CCP.</b> Transfer the file price to our CCP account and keep your receipt.</li>
+    <li><b>Send proof.</b> Email the receipt and the file title to <b>epitracker29@gmail.com</b>.</li>
+    <li><b>Receive the file.</b> We verify your payment and email you the file within 24 hours.</li>
+  </ol>
+</section>
+
+<section id="contact">
+  <h2>Contact us</h2>
+  <p>📧 <a href="mailto:epitracker29@gmail.com">epitracker29@gmail.com</a><br>⏱ Response within 24 hours</p>
+  <label>Your name</label><input id="cName">
+  <label>Your email</label><input id="cEmail" type="email">
+  <label>Subject</label>
+  <select id="cSubject"><option>General inquiry</option><option>File request</option><option>Payment issue</option><option>Other</option></select>
+  <label>Message</label><textarea id="cMsg"></textarea>
+  <div class="row"><button class="btn" id="cSend">Send message</button></div>
+</section>
+
+<footer>© 2026 EpiTracker. All files are licensed and delivered securely.</footer>
+
+<!-- Order modal -->
+<div class="modal" id="orderModal"><div class="box">
+  <h3>Order file</h3>
+  <p id="orderTitle" style="font-weight:700"></p>
+  <p>CCP account: <b id="ccpText"></b> <button class="btn alt" id="copyCcp">Copy</button></p>
+  <ol>
+    <li>Transfer the exact price to the CCP account above.</li>
+    <li>Take a screenshot or photo of your receipt.</li>
+    <li>Email the receipt and the file title to epitracker29@gmail.com.</li>
+    <li>We send the file to your email within 24 hours.</li>
+  </ol>
+  <div class="row"><a class="btn" id="orderMail" href="#">Open email to order</a><button class="btn alt" data-close>Close</button></div>
+</div></div>
+
+<!-- Login modal -->
+<div class="modal" id="loginModal"><div class="box">
+  <h3>Admin login</h3>
+  <label>Password</label><input id="pw" type="password">
+  <div class="err" id="pwErr">Incorrect password. Try again.</div>
+  <div class="row"><button class="btn" id="loginBtn">Log in</button><button class="btn alt" data-close>Cancel</button></div>
+</div></div>
+
+<!-- Admin modal -->
+<div class="modal" id="adminModal"><div class="box">
+  <h3>Admin panel</h3>
+
+  <h3 style="font-size:1.05rem;margin-top:16px">CCP account</h3>
+  <label>CCP number</label><input id="aCcp">
+  <label>Key (clé)</label><input id="aKey">
+
+  <h3 style="font-size:1.05rem;margin-top:22px">Add a file</h3>
+  <label>Title</label><input id="aTitle">
+  <label>Type</label>
+  <select id="aType"><option>PDF Report</option><option>Presentation</option><option>Data / Excel</option></select>
+  <label>Short description</label><textarea id="aDesc"></textarea>
+  <label>Price (DZD)</label><input id="aPrice" type="number" min="0">
+  <div class="row"><button class="btn" id="aAdd">Add to catalog</button></div>
+
+  <h3 style="font-size:1.05rem;margin-top:22px">Current files (<span id="aCount">0</span>)</h3>
+  <div id="aList"></div>
+
+  <div class="banner" style="display:block;margin-top:16px">After changes: tap <b>Download catalog.json</b>, then upload it to GitHub (replace the old one). Visitors see the update in 1–2 minutes.</div>
+  <div class="row">
+    <button class="btn" id="aDownload">Download catalog.json</button>
+    <button class="btn alt" id="aDiscard">Discard my changes</button>
+    <button class="btn alt" data-close>Close</button>
+  </div>
+</div></div>
+
+<script>
+// ====== CHANGE THIS PASSWORD ======
+const ADMIN_PASSWORD = 'change-me-2026';
+// ==================================
+
+const DRAFT_KEY = 'epitracker_draft_v1';
+let published = {ccp:{number:'0099999999',key:'99'}, files:[]};
+let data = published;
+let filter = 'All';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES = ['PDF Report','Presentation','Data / Excel'];
+
+function loadDraft(){ try{ return JSON.parse(localStorage.getItem(DRAFT_KEY)); }catch(e){ return null; } }
+function saveDraft(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); }catch(e){} }
+
+async function init(){
+  try{
+    const r = await fetch('catalog.json?v=' + Date.now(), {cache:'no-store'});
+    const j = await r.json();
+    published = {ccp:j.ccp || published.ccp, files:Array.isArray(j.files) ? j.files : []};
+  }catch(e){ /* keep empty catalog */ }
+  const d = loadDraft();
+  data = d && JSON.stringify(d) !== JSON.stringify(published) ? d : published;
+  if(d && data === published){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+  render();
+}
+
+function render(){
+  const q = $('search').value.trim().toLowerCase();
+  const types = [...new Set(data.files.map(f => f.type))];
+  $('statFiles').textContent = data.files.length;
+  $('statTypes').textContent = types.length;
+  $('draftBanner').style.display = data !== published ? 'block' : 'none';
+
+  $('chips').innerHTML = ['All', ...TYPES].map(t =>
+    `<button class="chip ${t===filter?'on':''}" data-f="${esc(t)}">${esc(t)}</button>`).join('');
+
+  const list = data.files.filter(f =>
+    (filter==='All' || f.type===filter) &&
+    (!q || (f.title+' '+f.desc).toLowerCase().includes(q)));
+
+  $('grid').innerHTML = list.length ? list.map(f => `
+    <div class="card">
+      <small>${esc(f.type)}</small>
+      <h3 style="margin:0">${esc(f.title)}</h3>
+      <div>${esc(f.desc||'')}</div>
+      <div class="price">${Number(f.price||0).toLocaleString('fr-DZ')} DZD</div>
+      <button class="btn" data-order="${f.id}">Order</button>
+    </div>`).join('') : '<div class="empty" style="grid-column:1/-1">No files found.</div>';
+}
+
+function renderAdmin(){
+  $('aCcp').value = data.ccp.number; $('aKey').value = data.ccp.key;
+  $('aCount').textContent = data.files.length;
+  $('aList').innerHTML = data.files.length ? data.files.map(f => `
+    <div class="item"><span><b>${esc(f.title)}</b><br><small>${esc(f.type)} · ${Number(f.price||0)} DZD</small></span>
+    <button class="btn del" data-del="${f.id}">Delete</button></div>`).join('') : '<div class="empty">No files yet.</div>';
+}
+
+function edit(fn){
+  if(data === published) data = JSON.parse(JSON.stringify(published));
+  fn(); saveDraft(); render(); renderAdmin();
+}
+
+const open = id => $(id).classList.add('open');
+const close = id => $(id).classList.remove('open');
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if(t.dataset.f){ filter = t.dataset.f; render(); }
+  if(t.dataset.order){
+    const f = data.files.find(x => String(x.id)===t.dataset.order); if(!f) return;
+    $('orderTitle').textContent = f.title + ' — ' + Number(f.price||0) + ' DZD';
+    $('ccpText').textContent = 'No. ' + data.ccp.number + ' — clé ' + data.ccp.key;
+    $('orderMail').href = 'mailto:epitracker29@gmail.com?subject=' + encodeURIComponent('Order – ' + f.title) +
+      '&body=' + encodeURIComponent('Hello, I paid for: ' + f.title + '\nMy email: ');
+    open('orderModal');
+  }
+  if(t.dataset.del && confirm('Delete this file?')) edit(() => { data.files = data.files.filter(x => String(x.id)!==t.dataset.del); });
+  if(t.hasAttribute('data-close')) t.closest('.modal').classList.remove('open');
+  if(t.classList.contains('modal')) t.classList.remove('open');
+});
+
+$('search').addEventListener('input', render);
+$('copyCcp').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(data.ccp.number + ' ' + data.ccp.key); $('copyCcp').textContent = 'Copied'; setTimeout(()=>$('copyCcp').textContent='Copy',1500); };
+
+$('adminLink').onclick = e => { e.preventDefault(); $('pw').value=''; $('pwErr').style.display='none'; open('loginModal'); $('pw').focus(); };
+function login(){
+  if($('pw').value === ADMIN_PASSWORD){ close('loginModal'); renderAdmin(); open('adminModal'); }
+  else $('pwErr').style.display = 'block';
+}
+$('loginBtn').onclick = login;
+$('pw').addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+
+['aCcp','aKey'].forEach(id => $(id).addEventListener('change', () =>
+  edit(() => { data.ccp = {number:$('aCcp').value.trim(), key:$('aKey').value.trim()}; })));
+
+$('aAdd').onclick = () => {
+  const title = $('aTitle').value.trim();
+  if(!title){ alert('Enter a title.'); return; }
+  edit(() => data.files.push({
+    id: Date.now(), title, type: $('aType').value,
+    desc: $('aDesc').value.trim(), price: Number($('aPrice').value)||0
+  }));
+  $('aTitle').value = $('aDesc').value = $('aPrice').value = '';
+};
+
+$('aDownload').onclick = () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'catalog.json';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+$('aDiscard').onclick = () => {
+  if(!confirm('Discard unpublished changes on this device?')) return;
+  try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+  data = published; render(); renderAdmin();
+};
+
+$('cSend').onclick = () => {
+  const body = 'Name: ' + $('cName').value + '\nEmail: ' + $('cEmail').value + '\n\n' + $('cMsg').value;
+  location.href = 'mailto:epitracker29@gmail.com?subject=' + encodeURIComponent($('cSubject').value) + '&body=' + encodeURIComponent(body);
+};
+
+init();
+</script>
+</body>
+</html>
